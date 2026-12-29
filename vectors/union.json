@@ -1,0 +1,131 @@
+[
+  {
+    "name": "union: объединение двух cron по возрастанию",
+    "request": {
+      "op": "between",
+      "rule": {
+        "kind": "union",
+        "children": [
+          { "kind": "cron", "expr": "0 7 * * *" },
+          { "kind": "cron", "expr": "0 10 * * *" }
+        ]
+      },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-03T00:00:00"
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "occurrences": [
+          "2027-01-01T07:00:00",
+          "2027-01-01T10:00:00",
+          "2027-01-02T07:00:00",
+          "2027-01-02T10:00:00"
+        ],
+        "truncated": false
+      }
+    }
+  },
+  {
+    "name": "union: одинаковые правила дедуплицируются",
+    "request": {
+      "op": "count",
+      "rule": {
+        "kind": "union",
+        "children": [
+          { "kind": "cron", "expr": "0 7 * * *" },
+          { "kind": "cron", "expr": "0 7 * * *" }
+        ]
+      },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-03T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "count": 2, "cap": 1000000 } }
+  },
+  {
+    "name": "union: вложенный union",
+    "request": {
+      "op": "rule_next",
+      "rule": {
+        "kind": "union",
+        "children": [
+          {
+            "kind": "union",
+            "children": [
+              { "kind": "cron", "expr": "0 7 * * *" },
+              { "kind": "cron", "expr": "0 8 * * *" }
+            ]
+          },
+          { "kind": "days", "days": ["2027-01-05"], "times": ["06:30"] }
+        ]
+      },
+      "after": "2027-01-01T07:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-01T08:00:00" } }
+  },
+  {
+    "name": "union: границы узла применяются ко всем детям",
+    "request": {
+      "op": "rule_next",
+      "rule": {
+        "kind": "union",
+        "from": "2027-01-02T00:00:00",
+        "children": [
+          { "kind": "cron", "expr": "0 7 * * *" },
+          { "kind": "cron", "expr": "0 10 * * *" }
+        ]
+      },
+      "after": "2027-01-01T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-02T07:00:00" } }
+  },
+  {
+    "name": "union: prev берёт максимум из детей",
+    "request": {
+      "op": "prev",
+      "rule": {
+        "kind": "union",
+        "children": [
+          { "kind": "cron", "expr": "0 7 * * *" },
+          { "kind": "cron", "expr": "0 10 * * *" }
+        ]
+      },
+      "before": "2027-01-01T12:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-01T10:00:00" } }
+  },
+  {
+    "name": "union: два cron-паттерна дают ровный 3-часовой шаг",
+    "request": {
+      "op": "analyze",
+      "rule": {
+        "kind": "union",
+        "children": [
+          { "kind": "cron", "expr": "0 0,6,12,18 * * *" },
+          { "kind": "cron", "expr": "0 3,9,15,21 * * *" }
+        ]
+      },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-03T00:00:00"
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "cadence": { "kind": "fixed", "seconds": 10800, "source": "observed_sample" }
+      }
+    }
+  },
+  {
+    "name": "union: пустой список детей — ошибка синтаксиса",
+    "request": { "op": "validate", "rule": { "kind": "union", "children": [] } },
+    "expect": { "ok": true, "error_codes": ["invalid_syntax"] }
+  },
+  {
+    "name": "union: у ребёнка ошибка — валидация её достаёт",
+    "request": {
+      "op": "validate",
+      "rule": { "kind": "union", "children": [{ "kind": "cron", "expr": "0 9 * *" }] }
+    },
+    "expect": { "ok": true, "error_codes": ["invalid_syntax"] }
+  }
+]

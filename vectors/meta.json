@@ -1,0 +1,204 @@
+[
+  {
+    "name": "meta: rule_next без after берёт now из запроса",
+    "now": "2027-01-01T00:00:00",
+    "request": {
+      "op": "rule_next",
+      "rule": {
+        "kind": "cron",
+        "expr": "0 7 * * *"
+      }
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "occurrence": "2027-01-01T07:00:00"
+      }
+    }
+  },
+  {
+    "name": "meta: prev без before берёт now из запроса",
+    "now": "2027-01-05T12:00:00",
+    "request": {
+      "op": "prev",
+      "rule": {
+        "kind": "cron",
+        "expr": "0 7 * * *"
+      }
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "occurrence": "2027-01-05T07:00:00"
+      }
+    }
+  },
+  {
+    "name": "meta: rule_next без now и без after — ошибка",
+    "request": {
+      "op": "rule_next",
+      "rule": {
+        "kind": "cron",
+        "expr": "0 7 * * *"
+      }
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "invalid_syntax"
+      }
+    },
+    "core_only": true
+  },
+  {
+    "name": "meta: between с from >= to — ошибка диапазона",
+    "request": {
+      "op": "between",
+      "rule": {
+        "kind": "cron",
+        "expr": "0 7 * * *"
+      },
+      "from": "2027-01-05T00:00:00",
+      "to": "2027-01-01T00:00:00"
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "invalid_range"
+      }
+    }
+  },
+  {
+    "name": "meta: count с from >= to — ошибка диапазона",
+    "request": {
+      "op": "count",
+      "rule": {
+        "kind": "cron",
+        "expr": "0 7 * * *"
+      },
+      "from": "2027-01-05T00:00:00",
+      "to": "2027-01-05T00:00:00"
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "invalid_range"
+      }
+    }
+  },
+  {
+    "name": "meta: неизвестная операция",
+    "request": {
+      "op": "nope"
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "unsupported_op"
+      }
+    }
+  },
+  {
+    "name": "meta: rule_next без rule — ошибка синтаксиса",
+    "request": {
+      "op": "rule_next",
+      "after": "2027-01-01T00:00:00"
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "invalid_syntax"
+      }
+    }
+  },
+  {
+    "name": "meta: rule_next с невалидным правилом — ошибка синтаксиса",
+    "request": {
+      "op": "rule_next",
+      "rule": {
+        "kind": "cron",
+        "expr": "0 9 * * * *"
+      },
+      "after": "2027-01-01T00:00:00"
+    },
+    "expect": {
+      "ok": false,
+      "error": {
+        "code": "invalid_syntax"
+      }
+    }
+  },
+  {
+    "name": "meta: validate с неизвестным kind",
+    "request": {
+      "op": "validate",
+      "rule": {
+        "kind": "nope"
+      }
+    },
+    "expect": {
+      "ok": true,
+      "error_codes": [
+        "unsupported_kind"
+      ]
+    }
+  },
+  {
+    "name": "meta: validate валидного правила даёт пустой список ошибок",
+    "request": {
+      "op": "validate",
+      "rule": {
+        "kind": "cron",
+        "expr": "0 7 * * *"
+      }
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "errors": []
+      }
+    }
+  },
+  {
+    "name": "meta: даты можно передавать без времени (полночь)",
+    "request": {
+      "op": "between",
+      "rule": {
+        "kind": "cron",
+        "expr": "0 7 * * *"
+      },
+      "from": "2027-01-01",
+      "to": "2027-01-03"
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "occurrences": [
+          "2027-01-01T07:00:00",
+          "2027-01-02T07:00:00"
+        ],
+        "truncated": false
+      }
+    }
+  },
+  {
+    "name": "meta: count упирается в cap и возвращает null",
+    "request": {
+      "op": "count",
+      "rule": {
+        "kind": "cron",
+        "expr": "0 7 * * *"
+      },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-02-01T00:00:00",
+      "cap": 5
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "count": null,
+        "cap": 5
+      }
+    }
+  }
+]

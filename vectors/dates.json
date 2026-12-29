@@ -1,0 +1,59 @@
+[
+  {
+    "name": "dates: несортированный список с дубликатом",
+    "request": {
+      "op": "between",
+      "rule": { "kind": "dates", "at": ["2027-01-02T10:00:00", "2027-01-01T09:00:00", "2027-01-01T09:00:00"] },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-03T00:00:00"
+    },
+    "expect": {
+      "ok": true,
+      "result": { "occurrences": ["2027-01-01T09:00:00", "2027-01-02T10:00:00"], "truncated": false }
+    }
+  },
+  {
+    "name": "dates: prev находит последнюю дату до указанной",
+    "request": {
+      "op": "prev",
+      "rule": { "kind": "dates", "at": ["2027-01-01T09:00:00", "2027-01-02T10:00:00"] },
+      "before": "2027-01-03T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-02T10:00:00" } }
+  },
+  {
+    "name": "dates: после последней даты — null",
+    "request": {
+      "op": "rule_next",
+      "rule": { "kind": "dates", "at": ["2027-01-01T09:00:00"] },
+      "after": "2027-01-01T09:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": null } }
+  },
+  {
+    "name": "dates: from отсекает ранние даты",
+    "request": {
+      "op": "rule_next",
+      "rule": { "kind": "dates", "at": ["2027-01-01T09:00:00", "2027-01-05T09:00:00"], "from": "2027-01-03T00:00:00" },
+      "after": "2027-01-01T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-05T09:00:00" } }
+  },
+  {
+    "name": "dates: пустой список — это валидное правило без срабатываний",
+    "request": {
+      "op": "rule_next",
+      "rule": { "kind": "dates", "at": [] },
+      "after": "2027-01-01T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": null } }
+  },
+  {
+    "name": "dates: from позже until — ошибка диапазона",
+    "request": {
+      "op": "validate",
+      "rule": { "kind": "dates", "at": ["2027-01-01T09:00:00"], "from": "2027-01-02T00:00:00", "until": "2027-01-01T00:00:00" }
+    },
+    "expect": { "ok": true, "error_codes": ["invalid_range"] }
+  }
+]

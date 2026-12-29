@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sam-strand-sched/sched-spec/spec/op.schema.json",
+  "title": "Запрос вычислительной операции sched",
+  "description": "Запрос — объект с полем op и аргументами операции. Ответ: {ok:true,result:{...}} либо {ok:false,error:{code,message}}.",
+  "type": "object",
+  "required": ["op"],
+  "oneOf": [
+    {
+      "title": "validate",
+      "properties": {
+        "op": { "const": "validate" },
+        "rule": { "$ref": "rule.schema.json" }
+      },
+      "required": ["rule"],
+      "additionalProperties": false
+    },
+    {
+      "title": "rule_next",
+      "properties": {
+        "op": { "const": "rule_next" },
+        "rule": { "$ref": "rule.schema.json" },
+        "after": { "$ref": "#/$defs/momentOrDate" },
+        "now": { "$ref": "#/$defs/momentOrDate" }
+      },
+      "required": ["rule"],
+      "additionalProperties": false
+    },
+    {
+      "title": "prev",
+      "properties": {
+        "op": { "const": "prev" },
+        "rule": { "$ref": "rule.schema.json" },
+        "before": { "$ref": "#/$defs/momentOrDate" },
+        "now": { "$ref": "#/$defs/momentOrDate" }
+      },
+      "required": ["rule"],
+      "additionalProperties": false
+    },
+    {
+      "title": "between",
+      "properties": {
+        "op": { "const": "between" },
+        "rule": { "$ref": "rule.schema.json" },
+        "from": { "$ref": "#/$defs/momentOrDate" },
+        "to": { "$ref": "#/$defs/momentOrDate" },
+        "limit": { "type": "integer", "minimum": 0, "maximum": 100000, "default": 100 }
+      },
+      "required": ["rule", "from", "to"],
+      "additionalProperties": false
+    },
+    {
+      "title": "count",
+      "properties": {
+        "op": { "const": "count" },
+        "rule": { "$ref": "rule.schema.json" },
+        "from": { "$ref": "#/$defs/momentOrDate" },
+        "to": { "$ref": "#/$defs/momentOrDate" },
+        "cap": { "type": "integer", "minimum": 0, "maximum": 1000000, "default": 1000000 }
+      },
+      "required": ["rule", "from", "to"],
+      "additionalProperties": false
+    },
+    {
+      "title": "analyze",
+      "properties": {
+        "op": { "const": "analyze" },
+        "rule": { "$ref": "rule.schema.json" },
+        "from": { "$ref": "#/$defs/momentOrDate" },
+        "to": { "$ref": "#/$defs/momentOrDate" },
+        "limit": { "type": "integer", "minimum": 0, "maximum": 100000, "default": 1000 },
+        "now": { "$ref": "#/$defs/momentOrDate" }
+      },
+      "required": ["rule"],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "momentOrDate": {
+      "type": "string",
+      "description": "YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD HH:MM:SS или YYYY-MM-DD (полночь)",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}:\\d{2})?$"
+    }
+  }
+}

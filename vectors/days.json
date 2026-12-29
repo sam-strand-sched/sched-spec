@@ -1,0 +1,155 @@
+[
+  {
+    "name": "days: ближайшее в тот же день вечером",
+    "request": {
+      "op": "rule_next",
+      "rule": { "kind": "days", "days": ["2027-01-10..2027-01-12"], "times": ["09:00", "18:00"] },
+      "after": "2027-01-10T10:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-10T18:00:00" } }
+  },
+  {
+    "name": "days: после последнего выбранного дня — null",
+    "request": {
+      "op": "rule_next",
+      "rule": { "kind": "days", "days": ["2027-01-10..2027-01-12"], "times": ["09:00", "18:00"] },
+      "after": "2027-01-12T18:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": null } }
+  },
+  {
+    "name": "days: предыдущее срабатывание",
+    "request": {
+      "op": "prev",
+      "rule": { "kind": "days", "days": ["2027-01-10..2027-01-12"], "times": ["09:00", "18:00"] },
+      "before": "2027-01-15T18:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-12T18:00:00" } }
+  },
+  {
+    "name": "days: все срабатывания за три дня",
+    "request": {
+      "op": "between",
+      "rule": { "kind": "days", "days": ["2027-01-10..2027-01-12"], "times": ["09:00", "18:00"] },
+      "from": "2027-01-10T00:00:00",
+      "to": "2027-01-13T00:00:00"
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "occurrences": [
+          "2027-01-10T09:00:00",
+          "2027-01-10T18:00:00",
+          "2027-01-11T09:00:00",
+          "2027-01-11T18:00:00",
+          "2027-01-12T09:00:00",
+          "2027-01-12T18:00:00"
+        ],
+        "truncated": false
+      }
+    }
+  },
+  {
+    "name": "days: count за три дня",
+    "request": {
+      "op": "count",
+      "rule": { "kind": "days", "days": ["2027-01-10..2027-01-12"], "times": ["09:00", "18:00"] },
+      "from": "2027-01-10T00:00:00",
+      "to": "2027-01-13T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "count": 6, "cap": 1000000 } }
+  },
+  {
+    "name": "days: одна дата, одно время",
+    "request": {
+      "op": "between",
+      "rule": { "kind": "days", "days": ["2027-03-08"], "times": ["12:30"] },
+      "from": "2027-03-01T00:00:00",
+      "to": "2027-04-01T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrences": ["2027-03-08T12:30:00"], "truncated": false } }
+  },
+  {
+    "name": "days: время с секундами",
+    "request": {
+      "op": "rule_next",
+      "rule": { "kind": "days", "days": ["2027-01-10"], "times": ["09:00:30"] },
+      "after": "2027-01-09T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-10T09:00:30" } }
+  },
+  {
+    "name": "days: пересекающиеся диапазоны и дубликаты времён схлопываются",
+    "request": {
+      "op": "count",
+      "rule": {
+        "kind": "days",
+        "days": ["2027-01-10", "2027-01-10..2027-01-11", "2027-01-11"],
+        "times": ["09:00", "09:00:00"]
+      },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-02-01T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "count": 2, "cap": 1000000 } }
+  },
+  {
+    "name": "days: from включительно",
+    "request": {
+      "op": "rule_next",
+      "rule": {
+        "kind": "days",
+        "days": ["2027-01-10..2027-01-20"],
+        "times": ["09:00"],
+        "from": "2027-01-12T09:00:00",
+        "until": "2027-01-15T09:00:00"
+      },
+      "after": "2027-01-01T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-12T09:00:00" } }
+  },
+  {
+    "name": "days: until не включительно",
+    "request": {
+      "op": "prev",
+      "rule": {
+        "kind": "days",
+        "days": ["2027-01-10..2027-01-20"],
+        "times": ["09:00"],
+        "from": "2027-01-12T09:00:00",
+        "until": "2027-01-15T09:00:00"
+      },
+      "before": "2027-01-20T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-14T09:00:00" } }
+  },
+  {
+    "name": "days: пустой список дней — ошибка синтаксиса",
+    "request": { "op": "validate", "rule": { "kind": "days", "days": [], "times": ["09:00"] } },
+    "expect": { "ok": true, "error_codes": ["invalid_syntax"] }
+  },
+  {
+    "name": "days: пустой список времён — ошибка синтаксиса",
+    "request": { "op": "validate", "rule": { "kind": "days", "days": ["2027-01-10"], "times": [] } },
+    "expect": { "ok": true, "error_codes": ["invalid_syntax"] }
+  },
+  {
+    "name": "days: дата в неверном формате",
+    "request": { "op": "validate", "rule": { "kind": "days", "days": ["10.01.2027"], "times": ["09:00"] } },
+    "expect": { "ok": true, "error_codes": ["invalid_syntax"] }
+  },
+  {
+    "name": "days: перевёрнутый диапазон дат",
+    "request": { "op": "validate", "rule": { "kind": "days", "days": ["2027-01-12..2027-01-10"], "times": ["09:00"] } },
+    "expect": { "ok": true, "error_codes": ["invalid_range"] }
+  },
+  {
+    "name": "days: время 25:00 — ошибка синтаксиса",
+    "request": { "op": "validate", "rule": { "kind": "days", "days": ["2027-01-10"], "times": ["25:00"] } },
+    "expect": { "ok": true, "error_codes": ["invalid_syntax"] }
+  },
+  {
+    "name": "days: время без минут",
+    "request": { "op": "validate", "rule": { "kind": "days", "days": ["2027-01-10"], "times": ["9"] } },
+    "expect": { "ok": true, "error_codes": ["invalid_syntax"] }
+  }
+]

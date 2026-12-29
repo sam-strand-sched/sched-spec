@@ -1,0 +1,100 @@
+[
+  {
+    "name": "interval: срабатывания по сетке anchor + k * every",
+    "request": {
+      "op": "rule_next",
+      "rule": { "kind": "interval", "every_seconds": 3600, "anchor": "2027-01-01T00:00:00" },
+      "after": "2027-01-01T00:30:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-01T01:00:00" } }
+  },
+  {
+    "name": "interval: до anchor — первое срабатывание равно anchor",
+    "request": {
+      "op": "rule_next",
+      "rule": { "kind": "interval", "every_seconds": 3600, "anchor": "2027-01-01T05:00:00" },
+      "after": "2026-12-31T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-01T05:00:00" } }
+  },
+  {
+    "name": "interval: count ограничивает число срабатываний",
+    "request": {
+      "op": "between",
+      "rule": { "kind": "interval", "every_seconds": 3600, "anchor": "2027-01-01T00:00:00", "count": 3 },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-02T00:00:00"
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "occurrences": ["2027-01-01T00:00:00", "2027-01-01T01:00:00", "2027-01-01T02:00:00"],
+        "truncated": false
+      }
+    }
+  },
+  {
+    "name": "interval: count за сутки без ограничения",
+    "request": {
+      "op": "count",
+      "rule": { "kind": "interval", "every_seconds": 3600, "anchor": "2027-01-01T00:00:00" },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-02T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "count": 24, "cap": 1000000 } }
+  },
+  {
+    "name": "interval: prev перед срабатыванием",
+    "request": {
+      "op": "prev",
+      "rule": { "kind": "interval", "every_seconds": 3600, "anchor": "2027-01-01T00:00:00" },
+      "before": "2027-01-01T01:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-01T00:00:00" } }
+  },
+  {
+    "name": "interval: prev перед anchor — null",
+    "request": {
+      "op": "prev",
+      "rule": { "kind": "interval", "every_seconds": 3600, "anchor": "2027-01-01T00:00:00" },
+      "before": "2027-01-01T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": null } }
+  },
+  {
+    "name": "interval: from сужает нижнюю границу",
+    "request": {
+      "op": "rule_next",
+      "rule": { "kind": "interval", "every_seconds": 3600, "anchor": "2027-01-01T00:00:00", "from": "2027-01-01T01:30:00" },
+      "after": "2027-01-01T00:00:00"
+    },
+    "expect": { "ok": true, "result": { "occurrence": "2027-01-01T02:00:00" } }
+  },
+  {
+    "name": "interval: analyze даёт fixed по определению правила",
+    "request": {
+      "op": "analyze",
+      "rule": { "kind": "interval", "every_seconds": 10800, "anchor": "2027-01-01T00:00:00" },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-02T00:00:00"
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "cadence": { "kind": "fixed", "seconds": 10800, "source": "rule_definition" },
+        "deltas_seconds": [],
+        "truncated": false
+      }
+    }
+  },
+  {
+    "name": "interval: every_seconds = 0 — ошибка диапазона",
+    "request": { "op": "validate", "rule": { "kind": "interval", "every_seconds": 0, "anchor": "2027-01-01T00:00:00" } },
+    "expect": { "ok": true, "error_codes": ["invalid_range"] }
+  },
+  {
+    "name": "interval: count = 0 — ошибка диапазона",
+    "request": { "op": "validate", "rule": { "kind": "interval", "every_seconds": 60, "anchor": "2027-01-01T00:00:00", "count": 0 } },
+    "expect": { "ok": true, "error_codes": ["invalid_range"] }
+  }
+]

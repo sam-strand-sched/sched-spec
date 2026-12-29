@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sam-strand-sched/sched-spec/spec/rule.schema.json",
+  "title": "Документ правила sched",
+  "description": "Правило расписания: cron, days, interval, dates или union. Неизвестные поля запрещены. Семантика — в spec/protocol.md.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/cron" },
+    { "$ref": "#/$defs/days" },
+    { "$ref": "#/$defs/interval" },
+    { "$ref": "#/$defs/dates" },
+    { "$ref": "#/$defs/union" }
+  ],
+  "$defs": {
+    "moment": {
+      "type": "string",
+      "description": "Наивное локальное время без смещения: YYYY-MM-DDTHH:MM:SS",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$",
+      "examples": ["2027-01-05T07:00:00"]
+    },
+    "date": {
+      "type": "string",
+      "description": "День: YYYY-MM-DD",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "examples": ["2027-01-10"]
+    },
+    "dateSpan": {
+      "type": "string",
+      "description": "День или отрезок дней включительно: YYYY-MM-DD или YYYY-MM-DD..YYYY-MM-DD",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}(\\.\\.\\d{4}-\\d{2}-\\d{2})?$",
+      "examples": ["2027-01-10", "2027-01-10..2027-01-14"]
+    },
+    "timeOfDay": {
+      "type": "string",
+      "description": "Время суток: HH:MM или HH:MM:SS",
+      "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$",
+      "examples": ["09:00", "18:00:30"]
+    },
+    "bounds": {
+      "type": "object",
+      "properties": {
+        "from": { "$ref": "#/$defs/moment", "description": "Начало диапазона, включительно" },
+        "until": { "$ref": "#/$defs/moment", "description": "Конец диапазона, не включительно" }
+      },
+      "additionalProperties": false
+    },
+    "cron": {
+      "type": "object",
+      "required": ["kind", "expr"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "cron" },
+        "expr": {
+          "type": "string",
+          "description": "5 полей: минуты (0-59), часы (0-23), день месяца (1-31), месяц (1-12 или jan..dec), день недели (0-7 или sun..sat; 0 и 7 — воскресенье). Поддерживаются *, списки, диапазоны, шаги /N; поля дня месяца и дня недели объединяются по ИЛИ, если оба не начинаются с *."
+        },
+        "from": { "$ref": "#/$defs/moment" },
+        "until": { "$ref": "#/$defs/moment" }
+      }
+    },
+    "days": {
+      "type": "object",
+      "required": ["kind", "days", "times"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "days" },
+        "days": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/dateSpan" }
+        },
+        "times": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/timeOfDay" }
+        },
+        "from": { "$ref": "#/$defs/moment" },
+        "until": { "$ref": "#/$defs/moment" }
+      }
+    },
+    "interval": {
+      "type": "object",
+      "required": ["kind", "every_seconds", "anchor"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "interval" },
+        "every_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Период в секундах, строго больше нуля"
+        },
+        "anchor": { "$ref": "#/$defs/moment" },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Сколько срабатываний всего выдать (k < count)"
+        },
+        "from": { "$ref": "#/$defs/moment" },
+        "until": { "$ref": "#/$defs/moment" }
+      }
+    },
+    "dates": {
+      "type": "object",
+      "required": ["kind", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "dates" },
+        "at": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/moment" }
+        },
+        "from": { "$ref": "#/$defs/moment" },
+        "until": { "$ref": "#/$defs/moment" }
+      }
+    },
+    "union": {
+      "type": "object",
+      "required": ["kind", "children"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "union" },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#" }
+        },
+        "from": { "$ref": "#/$defs/moment" },
+        "until": { "$ref": "#/$defs/moment" }
+      }
+    }
+  }
+}

@@ -1,0 +1,97 @@
+[
+  {
+    "name": "analyze: ежедневный cron — фиксированный шаг по выборке",
+    "request": {
+      "op": "analyze",
+      "rule": { "kind": "cron", "expr": "0 7 * * *" },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-05T00:00:00"
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "cadence": { "kind": "fixed", "seconds": 86400, "source": "observed_sample" },
+        "occurrences_checked": 4,
+        "deltas_seconds": [86400, 86400, 86400],
+        "truncated": false
+      }
+    }
+  },
+  {
+    "name": "analyze: будни — переменный шаг",
+    "request": {
+      "op": "analyze",
+      "rule": { "kind": "cron", "expr": "0 9 * * mon-fri" },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-15T00:00:00"
+    },
+    "expect": {
+      "ok": true,
+      "result": { "cadence": { "kind": "variable" }, "truncated": false }
+    }
+  },
+  {
+    "name": "analyze: days с двумя временами — переменный шаг (9ч/15ч)",
+    "request": {
+      "op": "analyze",
+      "rule": { "kind": "days", "days": ["2027-01-10..2027-01-12"], "times": ["09:00", "18:00"] },
+      "from": "2027-01-10T00:00:00",
+      "to": "2027-01-13T00:00:00"
+    },
+    "expect": {
+      "ok": true,
+      "result": {
+        "cadence": { "kind": "variable" },
+        "occurrences_checked": 6,
+        "deltas_seconds": [32400, 54000, 32400, 54000, 32400],
+        "truncated": false
+      }
+    }
+  },
+  {
+    "name": "analyze: меньше трёх срабатываний — unknown",
+    "request": {
+      "op": "analyze",
+      "rule": { "kind": "dates", "at": ["2027-01-01T09:00:00", "2027-01-02T09:00:00"] },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-05T00:00:00"
+    },
+    "expect": {
+      "ok": true,
+      "result": { "cadence": { "kind": "unknown" }, "occurrences_checked": 2, "truncated": false }
+    }
+  },
+  {
+    "name": "analyze: обрезанная выборка помечается truncated",
+    "request": {
+      "op": "analyze",
+      "rule": { "kind": "cron", "expr": "0 7 * * *" },
+      "from": "2027-01-01T00:00:00",
+      "to": "2027-01-11T00:00:00",
+      "limit": 2
+    },
+    "expect": { "ok": true, "result": { "occurrences_checked": 2, "truncated": true } }
+  },
+  {
+    "name": "analyze: без from/to берёт now из запроса и год вперёд",
+    "now": "2027-01-01T00:00:00",
+    "request": { "op": "analyze", "rule": { "kind": "cron", "expr": "0 7 * * *" } },
+    "expect": {
+      "ok": true,
+      "result": {
+        "cadence": { "kind": "fixed", "seconds": 86400, "source": "observed_sample" },
+        "truncated": false
+      }
+    }
+  },
+  {
+    "name": "analyze: from позже to — ошибка диапазона",
+    "request": {
+      "op": "analyze",
+      "rule": { "kind": "cron", "expr": "0 7 * * *" },
+      "from": "2027-01-05T00:00:00",
+      "to": "2027-01-01T00:00:00"
+    },
+    "expect": { "ok": false, "error": { "code": "invalid_range" } }
+  }
+]
