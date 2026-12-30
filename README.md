@@ -1,7 +1,7 @@
 # sched-spec — спецификация и эталонные ответы планировщика `sched`
 
 Здесь живёт **короткий договор**: документ правила, операции, коды ошибок и
-эталонные ответы. Реализации на разных языках (`sched-python`, `sched-ui`/JS)
+эталонные ответы. Реализации на разных языках (`sched_py`, `sched-ui`/JS)
 гоняют свои тесты по этому репозиторию — и расходятся они только тогда, когда
 расходится корпус.
 
@@ -26,7 +26,7 @@ golden/cases.jsonl     2000 сгенерированных «запрос → п
 
 | Реализация | Раннер |
 |---|---|
-| Python (`sched-python`) | `python3 tests/test_conformance.py` |
+| Python (`sched_py`) | `python3 tests/test_conformance.py` |
 | JavaScript (`sched-ui`) | `node src/sched/conformance.mjs` |
 | Rust (`sched`, архив) | `cargo test -p sched-core --test conformance` |
 
